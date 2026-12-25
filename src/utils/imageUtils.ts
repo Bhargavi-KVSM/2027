@@ -15,7 +15,8 @@ export async function compressImageFile(
   maxDimension = 1280,
   quality = 0.78,
 ): Promise<CompressedImageResult> {
-  if (!file.type.startsWith('image/')) {
+  // Some Android gallery/camera providers leave file.type empty even for valid images
+  if (file.type && !file.type.startsWith('image/')) {
     throw new Error('Please choose a valid image file.');
   }
 

@@ -41,9 +41,26 @@ export function HobbyEntryModal({
 
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const wasOpenRef = useRef(false);
+  const lastEntryIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    const currentEntryId = editingEntry?.id ?? null;
+    const justOpened = open && !wasOpenRef.current;
+    const entryChanged = open && currentEntryId !== lastEntryIdRef.current;
+    wasOpenRef.current = open;
+
+    if (!open) {
+      lastEntryIdRef.current = null;
+      return;
+    }
+
+    if (!justOpened && !entryChanged) {
+      return;
+    }
+
+    lastEntryIdRef.current = currentEntryId;
+
     if (editingEntry) {
       setTitle(editingEntry.title);
       setCategory(editingEntry.category);
@@ -60,7 +77,9 @@ export function HobbyEntryModal({
     setNewPhotos([]);
     setRemovedPhotoIds([]);
     setError('');
-  }, [open, editingEntry, existingPhotos, hobbyCategories]);
+    setLightboxIndex(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editingEntry?.id]);
 
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
