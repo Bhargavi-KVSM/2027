@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#C86D3B"/>
+  <rect x="34" y="34" width="444" height="444" rx="88" fill="#FAF6F0" fill-opacity="0.12"/>
+  <circle cx="256" cy="256" r="142" fill="#FAF6F0" fill-opacity="0.95"/>
+  <!-- Stylized warm feather/leaf quill -->
+  <path d="M322 152c-64 12-118 58-140 124-6 18-10 38-12 60l40-16c18-8 38-14 58-22 48-20 78-68 74-120-1-10-4-18-8-24-4-2-8-3-12-2z" fill="#C86D3B"/>
+  <path d="M168 354c24-42 62-88 128-144" stroke="#FAF6F0" stroke-width="11" stroke-linecap="round" fill="none"/>
+  <circle cx="332" cy="186" r="12" fill="#E6A23C"/>
+</svg>
