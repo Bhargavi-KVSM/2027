@@ -90,12 +90,12 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .animate-fade-in-up {
-  animation: fadeInUp 240ms ease-out forwards;
+  animation: fadeInUp 220ms ease-out;
 }
 
 /* Heatmap horizontal scroll without ugly bar on mobile */

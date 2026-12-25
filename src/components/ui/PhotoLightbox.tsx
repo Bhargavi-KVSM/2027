@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatShortDate } from '../../utils/dateUtils';
 
@@ -49,7 +50,7 @@ export function PhotoLightbox({
 
   if (!isOpen || !current || index === null) return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -120,6 +121,7 @@ export function PhotoLightbox({
           </button>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
