@@ -10,6 +10,7 @@ import {
   Sun,
   Pencil,
   CalendarClock,
+  X,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -241,6 +242,29 @@ export function VisionView({ selectedDate }: { selectedDate: string }) {
     }
     setNewHobbyCat('');
     showToast(`Added hobby category "${trimmed}".`);
+  };
+
+  const deleteHobbyCategory = async (catName: string) => {
+    if (hobbyCategories.length <= 1) {
+      showToast('Keep at least one hobby category.', 'info');
+      return;
+    }
+    const existing = await db.settings.get('app');
+    if (!existing) return;
+    await db.settings.put({
+      ...existing,
+      customHobbyCategories: hobbyCategories.filter((c) => c !== catName),
+      updatedAt: new Date().toISOString(),
+    });
+    showToast(`Deleted category "${catName}".`, 'info');
+  };
+
+  const deleteHobbyEntry = async (entry: HobbyEntry) => {
+    await db.transaction('rw', [db.hobbyEntries, db.photos], async () => {
+      await db.photos.where('hobbyEntryId').equals(entry.id).delete();
+      await db.hobbyEntries.delete(entry.id);
+    });
+    showToast(`Deleted "${entry.title}".`, 'info');
   };
 
   const doingHobbies = hobbyEntries.filter((h: HobbyEntry) => h.status === 'doing');
@@ -549,9 +573,18 @@ export function VisionView({ selectedDate }: { selectedDate: string }) {
               {hobbyCategories.map((c) => (
                 <span
                   key={c}
-                  className="px-3 py-1 rounded-full text-xs font-medium bg-[#FAF6F0] border border-[#E8DEC8] text-[#3B2F2F]"
+                  className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-xs font-medium bg-[#FAF6F0] border border-[#E8DEC8] text-[#3B2F2F]"
                 >
-                  {c}
+                  <span>{c}</span>
+                  <button
+                    type="button"
+                    onClick={() => deleteHobbyCategory(c)}
+                    className="p-0.5 rounded-full text-[#6E5D5D] hover:text-[#A64032] hover:bg-[#A64032]/10 transition"
+                    aria-label={`Delete hobby category ${c}`}
+                    title={`Delete ${c}`}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
                 </span>
               ))}
             </div>
@@ -590,12 +623,22 @@ export function VisionView({ selectedDate }: { selectedDate: string }) {
                 </p>
               ) : (
                 doingHobbies.map((h) => (
-                  <div key={h.id} className="p-3 rounded-2xl bg-[#F3ECE1] space-y-0.5">
-                    <p className="text-[10px] font-medium text-[#B57B1C]">
-                      {h.category} • {formatShortDate(h.date)}
-                    </p>
-                    <p className="text-sm font-medium text-[#3B2F2F]">{h.title}</p>
-                    {h.notes && <p className="text-xs text-[#6E5D5D] line-clamp-2">{h.notes}</p>}
+                  <div key={h.id} className="p-3 rounded-2xl bg-[#F3ECE1] flex items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-[10px] font-medium text-[#B57B1C]">
+                        {h.category} • {formatShortDate(h.date)}
+                      </p>
+                      <p className="text-sm font-medium text-[#3B2F2F]">{h.title}</p>
+                      {h.notes && <p className="text-xs text-[#6E5D5D] line-clamp-2">{h.notes}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deleteHobbyEntry(h)}
+                      className="p-1.5 rounded-lg text-[#6E5D5D] hover:text-[#A64032] hover:bg-[#FAF6F0] transition shrink-0"
+                      aria-label={`Delete ${h.title}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 ))
               )}
@@ -611,12 +654,22 @@ export function VisionView({ selectedDate }: { selectedDate: string }) {
                 </p>
               ) : (
                 doneHobbies.map((h) => (
-                  <div key={h.id} className="p-3 rounded-2xl bg-[#F3ECE1] space-y-0.5">
-                    <p className="text-[10px] font-medium text-[#6F8F72]">
-                      {h.category} • {formatShortDate(h.date)}
-                    </p>
-                    <p className="text-sm font-medium text-[#3B2F2F]">{h.title}</p>
-                    {h.notes && <p className="text-xs text-[#6E5D5D] line-clamp-2">{h.notes}</p>}
+                  <div key={h.id} className="p-3 rounded-2xl bg-[#F3ECE1] flex items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-[10px] font-medium text-[#6F8F72]">
+                        {h.category} • {formatShortDate(h.date)}
+                      </p>
+                      <p className="text-sm font-medium text-[#3B2F2F]">{h.title}</p>
+                      {h.notes && <p className="text-xs text-[#6E5D5D] line-clamp-2">{h.notes}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deleteHobbyEntry(h)}
+                      className="p-1.5 rounded-lg text-[#6E5D5D] hover:text-[#A64032] hover:bg-[#FAF6F0] transition shrink-0"
+                      aria-label={`Delete ${h.title}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 ))
               )}

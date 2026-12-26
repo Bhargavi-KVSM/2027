@@ -27,6 +27,7 @@ import {
   History,
   ShieldAlert,
   X,
+  Star,
 } from 'lucide-react';
 import { db } from '../../db/database';
 import type {
@@ -548,6 +549,16 @@ export function TodayView({
       if (removedPhotoIds.length > 0) await db.photos.bulkDelete(removedPhotoIds);
     });
     showToast('Hobby memory saved.');
+  };
+
+  const handleToggleHobbyFavorite = async (entry: HobbyEntry) => {
+    const nextFav = !entry.isFavorite;
+    await db.hobbyEntries.put({
+      ...entry,
+      isFavorite: nextFav,
+      updatedAt: new Date().toISOString(),
+    });
+    showToast(nextFav ? 'Pinned to favourites.' : 'Removed from favourites.', 'info');
   };
 
   const handleConfirmDeleteHobby = async () => {
@@ -1247,6 +1258,18 @@ export function TodayView({
                         </h3>
                       </div>
                       <div className="flex gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleHobbyFavorite(entry)}
+                          className={`p-1.5 rounded-lg transition ${
+                            entry.isFavorite
+                              ? 'text-[#E6A23C] bg-[#FBF2E0]'
+                              : 'text-[#6E5D5D] hover:bg-[#F3ECE1]'
+                          }`}
+                          aria-label={entry.isFavorite ? 'Remove favourite' : 'Star as favourite'}
+                        >
+                          <Star className={`w-3.5 h-3.5 ${entry.isFavorite ? 'fill-[#E6A23C]' : ''}`} />
+                        </button>
                         <button
                           type="button"
                           onClick={() => {

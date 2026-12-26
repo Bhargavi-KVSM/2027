@@ -112,6 +112,7 @@ export interface HobbyEntry {
   status: 'doing' | 'done';
   notes: string;
   photoIds: string[];
+  isFavorite?: boolean;
   createdAt: string;
   updatedAt: string;
 }
