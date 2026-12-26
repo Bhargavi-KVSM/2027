@@ -1,9 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#C86D3B"/>
-  <rect x="34" y="34" width="444" height="444" rx="88" fill="#FAF6F0" fill-opacity="0.12"/>
-  <circle cx="256" cy="256" r="142" fill="#FAF6F0" fill-opacity="0.95"/>
-  <!-- Stylized warm feather/leaf quill -->
-  <path d="M322 152c-64 12-118 58-140 124-6 18-10 38-12 60l40-16c18-8 38-14 58-22 48-20 78-68 74-120-1-10-4-18-8-24-4-2-8-3-12-2z" fill="#C86D3B"/>
-  <path d="M168 354c24-42 62-88 128-144" stroke="#FAF6F0" stroke-width="11" stroke-linecap="round" fill="none"/>
-  <circle cx="332" cy="186" r="12" fill="#E6A23C"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D47A45"/>
+      <stop offset="100%" stop-color="#A85128"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFD479"/>
+      <stop offset="100%" stop-color="#E6A23C"/>
+    </linearGradient>
+  </defs>
+  <!-- Warm terracotta rounded square -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="28" y="28" width="456" height="456" rx="90" fill="none" stroke="#FAF6F0" stroke-opacity="0.18" stroke-width="4"/>
+
+  <!-- Soft sun halo -->
+  <circle cx="256" cy="240" r="118" fill="#FFD479" fill-opacity="0.14"/>
+
+  <!-- Delicate sun rays -->
+  <g stroke="#FFD479" stroke-width="11" stroke-linecap="round">
+    <line x1="256" y1="108" x2="256" y2="132"/>
+    <line x1="176" y1="138" x2="192" y2="156"/>
+    <line x1="336" y1="138" x2="320" y2="156"/>
+    <line x1="132" y1="204" x2="156" y2="210"/>
+    <line x1="380" y1="204" x2="356" y2="210"/>
+  </g>
+
+  <!-- Golden rising sun behind open journal -->
+  <circle cx="256" cy="240" r="76" fill="url(#sun)"/>
+
+  <!-- Open Journal base / dark leather cover -->
+  <path d="M98 292c46-20 108-18 158 18 50-36 112-38 158-18v88c-46-20-108-16-158 18-50-34-112-38-158-18z" fill="#3B2F2F"/>
+
+  <!-- Open Journal left cream page -->
+  <path d="M114 274c42-16 96-14 138 20v76c-42-26-96-28-138-14z" fill="#FAF6F0"/>
+  <!-- Open Journal right cream page -->
+  <path d="M398 274c-42-16-96-14-138 20v76c42-26 96-28 138-14z" fill="#F3ECE1"/>
+
+  <!-- Subtle page line details -->
+  <g stroke="#C86D3B" stroke-opacity="0.32" stroke-width="6" stroke-linecap="round">
+    <line x1="142" y1="304" x2="218" y2="312"/>
+    <line x1="142" y1="328" x2="218" y2="336"/>
+    <line x1="294" y1="312" x2="370" y2="304"/>
+    <line x1="294" y1="336" x2="370" y2="328"/>
+  </g>
+
+  <!-- Center spine crease -->
+  <line x1="256" y1="292" x2="256" y2="372" stroke="#3B2F2F" stroke-width="6" stroke-linecap="round"/>
 </svg>

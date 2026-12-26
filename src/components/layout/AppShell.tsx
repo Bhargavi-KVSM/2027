@@ -53,9 +53,11 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
           onClick={() => onSelectTab('today')}
           className="flex items-center gap-3 text-left mb-8 group"
         >
-          <div className="w-11 h-11 rounded-2xl bg-[#C86D3B] text-[#FAF6F0] flex items-center justify-center shadow-warm group-hover:scale-[1.03] transition">
-            <Feather className="w-5 h-5" />
-          </div>
+          <img
+            src="./icons/icon.svg"
+            alt="Dear 2027 logo"
+            className="w-11 h-11 rounded-2xl shadow-warm group-hover:scale-[1.03] transition shrink-0"
+          />
           <div>
             <h1 className="font-serif text-xl font-semibold text-[#3B2F2F] leading-none">
               Dear 2027
@@ -107,9 +109,11 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
             onClick={() => onSelectTab('today')}
             className="flex items-center gap-2.5"
           >
-            <div className="w-8 h-8 rounded-xl bg-[#C86D3B] text-[#FAF6F0] flex items-center justify-center shadow-warm">
-              <Feather className="w-4 h-4" />
-            </div>
+            <img
+              src="./icons/icon.svg"
+              alt="Dear 2027 logo"
+              className="w-8 h-8 rounded-xl shadow-warm shrink-0"
+            />
             <div className="text-left">
               <span className="font-serif text-lg font-semibold text-[#3B2F2F] leading-none block">
                 Dear 2027
