@@ -199,6 +199,26 @@
   --glow-2: rgba(107, 130, 144, 0.09);
 }
 
+[data-theme="royal_library"] {
+  --bg-page: #161C18;
+  --bg-card: #212A24;
+  --border-soft: #354239;
+  --accent: #C9A24B;
+  --accent-dark: #B08935;
+  --accent-soft: #2E2B20;
+  --highlight: #9E4242;
+  --highlight-soft: #332122;
+  --highlight-text: #DFB968;
+  --sage: #5E8C6F;
+  --sage-dark: #486E56;
+  --sage-soft: #1E3026;
+  --text-main: #F1ECE1;
+  --text-muted: #B0B5AC;
+  --text-on-accent: #161C18;
+  --glow-1: rgba(201, 162, 75, 0.14);
+  --glow-2: rgba(125, 50, 50, 0.10);
+}
+
 @layer base {
   html {
     background-color: var(--bg-page);
@@ -237,12 +257,16 @@
   .bg-\[\#FAF6F0\]\/80 { background-color: color-mix(in srgb, var(--bg-page) 80%, transparent) !important; }
   .bg-\[\#FAF6F0\]\/70 { background-color: color-mix(in srgb, var(--bg-page) 70%, transparent) !important; }
 
-  .bg-\[\#F3ECE1\] { background-color: var(--bg-card) !important; }
-  .bg-\[\#F3ECE1\]\/90 { background-color: color-mix(in srgb, var(--bg-card) 90%, transparent) !important; }
-  .bg-\[\#F3ECE1\]\/80 { background-color: color-mix(in srgb, var(--bg-card) 80%, transparent) !important; }
-  .bg-\[\#F3ECE1\]\/70 { background-color: color-mix(in srgb, var(--bg-card) 70%, transparent) !important; }
-  .bg-\[\#F3ECE1\]\/60 { background-color: color-mix(in srgb, var(--bg-card) 60%, transparent) !important; }
-  .bg-\[\#F3ECE1\]\/50 { background-color: color-mix(in srgb, var(--bg-card) 50%, transparent) !important; }
+  .bg-\[\#F3ECE1\] {
+    background-color: color-mix(in srgb, var(--bg-card) 86%, transparent) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .bg-\[\#F3ECE1\]\/90 { background-color: color-mix(in srgb, var(--bg-card) 84%, transparent) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .bg-\[\#F3ECE1\]\/80 { background-color: color-mix(in srgb, var(--bg-card) 78%, transparent) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .bg-\[\#F3ECE1\]\/70 { background-color: color-mix(in srgb, var(--bg-card) 72%, transparent) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .bg-\[\#F3ECE1\]\/60 { background-color: color-mix(in srgb, var(--bg-card) 64%, transparent) !important; }
+  .bg-\[\#F3ECE1\]\/50 { background-color: color-mix(in srgb, var(--bg-card) 54%, transparent) !important; }
   .hover\:bg-\[\#F3ECE1\]:hover { background-color: var(--bg-card) !important; }
 
   .bg-\[\#E8DEC8\] { background-color: var(--border-soft) !important; }
@@ -283,13 +307,15 @@
 
 /* Dark theme adjustments for contrast on inverted buttons & selects */
 [data-theme="stranger_things"] .bg-\[\#3B2F2F\],
-[data-theme="halloween"] .bg-\[\#3B2F2F\] {
+[data-theme="halloween"] .bg-\[\#3B2F2F\],
+[data-theme="royal_library"] .bg-\[\#3B2F2F\] {
   background-color: var(--accent) !important;
   color: var(--text-on-accent) !important;
 }
 
 [data-theme="stranger_things"] select,
-[data-theme="halloween"] select {
+[data-theme="halloween"] select,
+[data-theme="royal_library"] select {
   color-scheme: dark;
 }
 

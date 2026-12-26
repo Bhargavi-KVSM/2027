@@ -7,7 +7,8 @@ export type ThemeId =
   | 'stranger_things'
   | 'comfort'
   | 'halloween'
-  | 'nostalgic';
+  | 'nostalgic'
+  | 'royal_library';
 
 export interface AppTheme {
   id: ThemeId;
@@ -100,6 +101,15 @@ export const APP_THEMES: AppTheme[] = [
     themeColor: '#8B6248',
     isDark: false,
     swatches: ['#F5EFE2', '#E8DFCC', '#8B6248', '#6B8290'],
+  },
+  {
+    id: 'royal_library',
+    name: 'Royal Library',
+    tagline: 'Velvet quiet, brass lamps & rare books.',
+    emoji: '🏛️',
+    themeColor: '#161C18',
+    isDark: true,
+    swatches: ['#161C18', '#212A24', '#C9A24B', '#7D3232'],
   },
 ];
 

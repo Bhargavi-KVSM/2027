@@ -13,6 +13,7 @@ import { db } from '../../db/database';
 import { getThemeById } from '../../data/themes';
 import type { NavTab } from '../../types';
 import { ActiveTimerBar } from './ActiveTimerBar';
+import { ThemeBackdrop } from './ThemeBackdrop';
 
 interface AppShellProps {
   activeTab: NavTab;
@@ -39,9 +40,11 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
   const activeTheme = getThemeById(settings?.themeId);
 
   return (
-    <div className="min-h-dvh flex flex-col md:flex-row bg-[#FAF6F0] text-[#3B2F2F]">
+    <div className="relative min-h-dvh flex flex-col md:flex-row bg-[#FAF6F0] text-[#3B2F2F]">
+      <ThemeBackdrop themeId={activeTheme.id} />
+
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:flex-col md:w-64 lg:w-72 md:fixed md:inset-y-0 md:left-0 bg-[#F3ECE1]/90 border-r border-[#E8DEC8] px-5 py-7">
+      <aside className="hidden md:flex md:flex-col md:w-64 lg:w-72 md:fixed md:inset-y-0 md:left-0 z-20 bg-[#F3ECE1]/90 border-r border-[#E8DEC8] px-5 py-7">
         <button
           type="button"
           onClick={() => onSelectTab('today')}
@@ -93,7 +96,7 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 md:pl-64 lg:pl-72 flex flex-col min-h-dvh">
+      <div className="relative z-10 flex-1 min-w-0 md:pl-64 lg:pl-72 flex flex-col min-h-dvh">
         {/* Compact Mobile Top Brand Bar */}
         <header className="md:hidden sticky top-0 z-30 bg-[#FAF6F0]/92 backdrop-blur-md border-b border-[#E8DEC8]/70 px-4 pt-safe pb-2.5 flex items-center justify-between">
           <button
