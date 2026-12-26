@@ -249,25 +249,34 @@
   }
 }
 
-/* Re-skin existing Tailwind palette classes smoothly for all 9 themes */
+/* Re-skin existing Tailwind palette classes smoothly with frosted glass for all 10 themes */
 @layer utilities {
-  .bg-\[\#FAF6F0\] { background-color: var(--bg-page) !important; }
-  .bg-\[\#FAF6F0\]\/95 { background-color: color-mix(in srgb, var(--bg-page) 95%, transparent) !important; }
-  .bg-\[\#FAF6F0\]\/92 { background-color: color-mix(in srgb, var(--bg-page) 92%, transparent) !important; }
-  .bg-\[\#FAF6F0\]\/80 { background-color: color-mix(in srgb, var(--bg-page) 80%, transparent) !important; }
-  .bg-\[\#FAF6F0\]\/70 { background-color: color-mix(in srgb, var(--bg-page) 70%, transparent) !important; }
+  .bg-\[\#FAF6F0\] {
+    background-color: color-mix(in srgb, var(--bg-page) 76%, transparent) !important;
+    backdrop-filter: blur(14px) saturate(1.18);
+    -webkit-backdrop-filter: blur(14px) saturate(1.18);
+  }
+  .bg-\[\#FAF6F0\]\/95 { background-color: color-mix(in srgb, var(--bg-page) 78%, transparent) !important; backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); }
+  .bg-\[\#FAF6F0\]\/92 { background-color: color-mix(in srgb, var(--bg-page) 74%, transparent) !important; backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); }
+  .bg-\[\#FAF6F0\]\/80 { background-color: color-mix(in srgb, var(--bg-page) 66%, transparent) !important; backdrop-filter: blur(12px) saturate(1.15); -webkit-backdrop-filter: blur(12px) saturate(1.15); }
+  .bg-\[\#FAF6F0\]\/70 { background-color: color-mix(in srgb, var(--bg-page) 58%, transparent) !important; backdrop-filter: blur(12px) saturate(1.15); -webkit-backdrop-filter: blur(12px) saturate(1.15); }
+
+  /* Keep dialogs crisp and highly readable */
+  [role="dialog"] .bg-\[\#FAF6F0\] {
+    background-color: color-mix(in srgb, var(--bg-page) 94%, transparent) !important;
+  }
 
   .bg-\[\#F3ECE1\] {
-    background-color: color-mix(in srgb, var(--bg-card) 86%, transparent) !important;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background-color: color-mix(in srgb, var(--bg-card) 68%, transparent) !important;
+    backdrop-filter: blur(14px) saturate(1.18);
+    -webkit-backdrop-filter: blur(14px) saturate(1.18);
   }
-  .bg-\[\#F3ECE1\]\/90 { background-color: color-mix(in srgb, var(--bg-card) 84%, transparent) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .bg-\[\#F3ECE1\]\/80 { background-color: color-mix(in srgb, var(--bg-card) 78%, transparent) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .bg-\[\#F3ECE1\]\/70 { background-color: color-mix(in srgb, var(--bg-card) 72%, transparent) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .bg-\[\#F3ECE1\]\/60 { background-color: color-mix(in srgb, var(--bg-card) 64%, transparent) !important; }
-  .bg-\[\#F3ECE1\]\/50 { background-color: color-mix(in srgb, var(--bg-card) 54%, transparent) !important; }
-  .hover\:bg-\[\#F3ECE1\]:hover { background-color: var(--bg-card) !important; }
+  .bg-\[\#F3ECE1\]\/90 { background-color: color-mix(in srgb, var(--bg-card) 66%, transparent) !important; backdrop-filter: blur(14px) saturate(1.18); -webkit-backdrop-filter: blur(14px) saturate(1.18); }
+  .bg-\[\#F3ECE1\]\/80 { background-color: color-mix(in srgb, var(--bg-card) 62%, transparent) !important; backdrop-filter: blur(14px) saturate(1.18); -webkit-backdrop-filter: blur(14px) saturate(1.18); }
+  .bg-\[\#F3ECE1\]\/70 { background-color: color-mix(in srgb, var(--bg-card) 58%, transparent) !important; backdrop-filter: blur(14px) saturate(1.18); -webkit-backdrop-filter: blur(14px) saturate(1.18); }
+  .bg-\[\#F3ECE1\]\/60 { background-color: color-mix(in srgb, var(--bg-card) 52%, transparent) !important; }
+  .bg-\[\#F3ECE1\]\/50 { background-color: color-mix(in srgb, var(--bg-card) 46%, transparent) !important; }
+  .hover\:bg-\[\#F3ECE1\]:hover { background-color: color-mix(in srgb, var(--bg-card) 82%, transparent) !important; }
 
   .bg-\[\#E8DEC8\] { background-color: var(--border-soft) !important; }
   .hover\:bg-\[\#E8DEC8\]:hover { background-color: var(--border-soft) !important; }

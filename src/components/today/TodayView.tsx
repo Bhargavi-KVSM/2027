@@ -42,6 +42,7 @@ import {
   CALENDAR_START_DATE,
 } from '../../data/seeds';
 import { DAILY_QUOTES, getQuoteForDate, JOURNAL_PROMPTS } from '../../data/quotes';
+import { getThemeById } from '../../data/themes';
 import {
   addDays,
   formatDuration,
@@ -190,6 +191,10 @@ export function TodayView({
     const nextIdx = (Math.max(0, baseIdx) + quoteOffset) % DAILY_QUOTES.length;
     return DAILY_QUOTES[nextIdx];
   }, [baseQuote, quoteOffset]);
+
+  const activeTheme = getThemeById(settings?.themeId);
+  const heroImageUrl =
+    settings?.customThemeBanners?.[activeTheme.id] || activeTheme.bannerImage;
 
   useEffect(() => {
     setQuoteOffset(0);
@@ -540,82 +545,109 @@ export function TodayView({
           </button>
         </div>
 
-        <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#3B2F2F] tracking-tight leading-tight">
-            {formatReadableDate(selectedDate)}
-          </h1>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#6E5D5D]">
-            <span className="inline-flex items-center gap-1">
-              <Dumbbell className="w-3.5 h-3.5 text-[#6F8F72]" />
-              Indoor: {getExerciseForDate(selectedDate)}
-            </span>
-          </div>
-
-          {upcomingMilestones.length > 0 && (
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {upcomingMilestones.map((m) => (
-                <span
-                  key={m.id}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#FAECE3] text-[#C86D3B] border border-[#C86D3B]/20"
-                >
-                  <CalendarClock className="w-3 h-3" />
-                  <span>{m.title}:</span>
-                  <strong>{m.diffDays === 0 ? 'Today!' : `${m.diffDays}d left`}</strong>
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Subtle Backup Reminder Nudge */}
-      {showBackupReminder && (
-        <section className="rounded-2xl bg-[#FBF2E0] border border-[#E6A23C]/45 px-4 py-3 flex items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            <ShieldAlert className="w-4 h-4 text-[#B57B1C] shrink-0" />
-            <span className="text-[#3B2F2F] leading-snug">
-              Friendly nudge: export a JSON backup so your 2027 memories stay safe.
-            </span>
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="px-2.5 py-1.5 rounded-lg bg-[#C86D3B] text-[#FAF6F0] font-medium"
-            >
-              Backup
-            </button>
-            <button
-              type="button"
-              onClick={() => setBackupBannerDismissed(true)}
-              className="p-1 rounded-lg text-[#6E5D5D] hover:bg-[#FAF6F0]"
-              aria-label="Dismiss backup reminder"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* Daily Motivational Quote */}
-      <section className="rounded-3xl bg-[#F3ECE1] border border-[#E8DEC8] px-5 py-4 shadow-warm flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-serif italic text-[15px] sm:text-base text-[#3B2F2F] leading-relaxed">
-            “{quote.text}”
-          </p>
-          <p className="text-[11px] font-medium text-[#C86D3B] mt-1.5 tracking-wide uppercase">
-            — {quote.author}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setQuoteOffset((prev) => prev + 1)}
-          className="p-2 rounded-xl text-[#6E5D5D] hover:text-[#C86D3B] hover:bg-[#FAF6F0] transition shrink-0"
-          title="Another quote"
-          aria-label="Show another quote"
+        {/* Cinematic Theme Scene Hero Card */}
+        <div
+          className={`relative rounded-3xl overflow-hidden border border-[#E8DEC8] shadow-warm-md ${
+            heroImageUrl ? 'min-h-[220px] sm:min-h-[250px] flex flex-col justify-end' : 'bg-[#F3ECE1] p-5'
+          }`}
         >
-          <Shuffle className="w-4 h-4" />
-        </button>
+          {heroImageUrl && (
+            <>
+              <img
+                src={heroImageUrl}
+                alt={activeTheme.name}
+                className="absolute inset-0 w-full h-full object-cover object-center"
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(to top, rgba(18,14,14,0.88) 0%, rgba(18,14,14,0.52) 52%, rgba(18,14,14,0.18) 100%)',
+                }}
+              />
+            </>
+          )}
+
+          <div className={`relative z-10 p-5 sm:p-6 flex flex-col gap-3 ${heroImageUrl ? 'text-[#FAF6F0]' : 'text-[#3B2F2F]'}`}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-medium mb-2 ${
+                    heroImageUrl
+                      ? 'bg-black/35 text-[#FAF6F0] backdrop-blur-sm border border-white/15'
+                      : 'bg-[#FAF6F0] text-[#6E5D5D] border border-[#E8DEC8]'
+                  }`}
+                >
+                  {activeTheme.emoji} {activeTheme.name}
+                </span>
+                <h1
+                  className={`font-serif text-2xl sm:text-3xl font-semibold tracking-tight leading-tight ${
+                    heroImageUrl ? 'text-white drop-shadow-sm' : 'text-[#3B2F2F]'
+                  }`}
+                >
+                  {formatReadableDate(selectedDate)}
+                </h1>
+                <p
+                  className={`mt-1 text-xs inline-flex items-center gap-1 ${
+                    heroImageUrl ? 'text-white/85' : 'text-[#6E5D5D]'
+                  }`}
+                >
+                  <Dumbbell className="w-3.5 h-3.5" />
+                  Indoor: {getExerciseForDate(selectedDate)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuoteOffset((prev) => prev + 1)}
+                className={`p-2 rounded-xl transition shrink-0 ${
+                  heroImageUrl
+                    ? 'bg-black/30 hover:bg-black/50 text-white border border-white/15 backdrop-blur-sm'
+                    : 'text-[#6E5D5D] hover:text-[#C86D3B] hover:bg-[#FAF6F0]'
+                }`}
+                title="Another quote"
+                aria-label="Show another quote"
+              >
+                <Shuffle className="w-4 h-4" />
+              </button>
+            </div>
+
+            {upcomingMilestones.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {upcomingMilestones.map((m) => (
+                  <span
+                    key={m.id}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium ${
+                      heroImageUrl
+                        ? 'bg-white/15 text-white border border-white/20 backdrop-blur-sm'
+                        : 'bg-[#FAECE3] text-[#C86D3B] border border-[#C86D3B]/20'
+                    }`}
+                  >
+                    <CalendarClock className="w-3 h-3" />
+                    <span>{m.title}:</span>
+                    <strong>{m.diffDays === 0 ? 'Today!' : `${m.diffDays}d left`}</strong>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className={`pt-2 border-t ${heroImageUrl ? 'border-white/20' : 'border-[#E8DEC8]'}`}>
+              <p
+                className={`font-serif italic text-sm sm:text-[15px] leading-relaxed ${
+                  heroImageUrl ? 'text-white/95' : 'text-[#3B2F2F]'
+                }`}
+              >
+                “{quote.text}”
+              </p>
+              <p
+                className={`text-[10px] font-medium mt-1 tracking-wide uppercase ${
+                  heroImageUrl ? 'text-amber-200' : 'text-[#C86D3B]'
+                }`}
+              >
+                — {quote.author}
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Day Tag & Progress Overview */}

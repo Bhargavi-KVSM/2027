@@ -40,11 +40,14 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
   const activeTheme = getThemeById(settings?.themeId);
 
   return (
-    <div className="relative min-h-dvh flex flex-col md:flex-row bg-[#FAF6F0] text-[#3B2F2F]">
-      <ThemeBackdrop themeId={activeTheme.id} />
+    <div className="relative min-h-dvh flex flex-col md:flex-row text-[#3B2F2F]">
+      <ThemeBackdrop
+        themeId={activeTheme.id}
+        customBannerUrl={settings?.customThemeBanners?.[activeTheme.id]}
+      />
 
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:flex-col md:w-64 lg:w-72 md:fixed md:inset-y-0 md:left-0 z-20 bg-[#F3ECE1]/90 border-r border-[#E8DEC8] px-5 py-7">
+      <aside className="hidden md:flex md:flex-col md:w-64 lg:w-72 md:fixed md:inset-y-0 md:left-0 z-20 bg-[#F3ECE1]/70 border-r border-[#E8DEC8] px-5 py-7">
         <button
           type="button"
           onClick={() => onSelectTab('today')}

@@ -189,6 +189,7 @@ export interface AppSettings {
   activeTimer: ActiveTimerState | null;
   examMilestones?: ExamMilestone[];
   themeId?: string;
+  customThemeBanners?: Record<string, string>;
   lastBackupAt?: string;
   updatedAt: string;
 }

@@ -10,6 +10,8 @@ import {
   AlertTriangle,
   HardDrive,
   Palette,
+  ImagePlus,
+  RotateCcw,
 } from 'lucide-react';
 import { db, resetDatabaseWithDefaults } from '../../db/database';
 import { APP_VERSION } from '../../data/seeds';
@@ -20,7 +22,7 @@ import {
   validateBackupJson,
   type BackupValidationResult,
 } from '../../utils/backup';
-import { formatBytes } from '../../utils/imageUtils';
+import { compressImageFile, formatBytes } from '../../utils/imageUtils';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { useToast } from '../ui/Toast';
 
@@ -32,6 +34,7 @@ interface BeforeInstallPromptEvent extends Event {
 export function SettingsView() {
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const customBannerInputRef = useRef<HTMLInputElement>(null);
 
   const settings = useLiveQuery(() => db.settings.get('app'), []);
   const counts = useLiveQuery(async () => {
@@ -172,6 +175,42 @@ export function SettingsView() {
     showToast(`${chosen.emoji} Switched to ${chosen.name} theme`);
   };
 
+  const handleUploadCustomBanner = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file, 1400, 0.8);
+      const existing = await db.settings.get('app');
+      if (!existing) return;
+      await db.settings.put({
+        ...existing,
+        customThemeBanners: {
+          ...(existing.customThemeBanners ?? {}),
+          [currentTheme.id]: compressed.dataUrl,
+        },
+        updatedAt: new Date().toISOString(),
+      });
+      showToast(`Custom background set for ${currentTheme.name}!`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not set background.', 'error');
+    } finally {
+      if (customBannerInputRef.current) customBannerInputRef.current.value = '';
+    }
+  };
+
+  const handleResetCustomBanner = async () => {
+    const existing = await db.settings.get('app');
+    if (!existing?.customThemeBanners?.[currentTheme.id]) return;
+    const next = { ...existing.customThemeBanners };
+    delete next[currentTheme.id];
+    await db.settings.put({
+      ...existing,
+      customThemeBanners: next,
+      updatedAt: new Date().toISOString(),
+    });
+    showToast(`Restored built-in ${currentTheme.name} artwork.`, 'info');
+  };
+
   return (
     <div className="space-y-5 animate-fade-in-up">
       <section>
@@ -202,40 +241,86 @@ export function SettingsView() {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {APP_THEMES.map((theme) => {
             const active = currentTheme.id === theme.id;
+            const previewImg = settings?.customThemeBanners?.[theme.id] || theme.bannerImage;
             return (
               <button
                 key={theme.id}
                 type="button"
                 onClick={() => handleSelectTheme(theme.id)}
-                className={`p-3 rounded-2xl border text-left transition-all flex flex-col gap-2 ${
+                className={`rounded-2xl border overflow-hidden text-left transition-all flex flex-col ${
                   active
                     ? 'border-[#C86D3B] bg-[#FAF6F0] ring-2 ring-[#C86D3B]/35 shadow-warm'
                     : 'border-[#E8DEC8] bg-[#FAF6F0]/70 hover:bg-[#FAF6F0]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-sm font-semibold text-[#3B2F2F] truncate">
-                    {theme.emoji} {theme.name}
-                  </span>
+                <div className="relative h-16 w-full bg-[#E8DEC8] overflow-hidden">
+                  {previewImg ? (
+                    <img
+                      src={previewImg}
+                      alt={theme.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div
+                      className="w-full h-full"
+                      style={{
+                        background: `linear-gradient(135deg, ${theme.swatches[0]} 0%, ${theme.swatches[2]} 65%, ${theme.swatches[3]} 100%)`,
+                      }}
+                    />
+                  )}
                   {active && (
-                    <span className="w-2 h-2 rounded-full bg-[#C86D3B] shrink-0" />
+                    <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[#C86D3B] ring-2 ring-white" />
                   )}
                 </div>
-                <div className="flex items-center gap-1">
-                  {theme.swatches.map((hex, i) => (
-                    <span
-                      key={i}
-                      className="w-5 h-5 rounded-full border border-black/10"
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
+                <div className="p-2.5 flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-[#3B2F2F] truncate">
+                    {theme.emoji} {theme.name}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {theme.swatches.map((hex, i) => (
+                      <span
+                        key={i}
+                        className="w-3.5 h-3.5 rounded-full border border-black/10"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </div>
                 </div>
-                <span className="text-[10px] text-[#6E5D5D] line-clamp-1">
-                  {theme.tagline}
-                </span>
               </button>
             );
           })}
+        </div>
+
+        {/* Custom Wallpaper Upload */}
+        <div className="pt-2 border-t border-[#E8DEC8] flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs text-[#6E5D5D]">
+            Want your own photo for <strong>{currentTheme.name}</strong>?
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              ref={customBannerInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleUploadCustomBanner}
+            />
+            <button
+              type="button"
+              onClick={() => customBannerInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#FAF6F0] border border-[#E8DEC8] text-[#3B2F2F] hover:bg-[#E8DEC8]/70 transition"
+            >
+              <ImagePlus className="w-3.5 h-3.5 text-[#C86D3B]" /> Custom Background
+            </button>
+            {settings?.customThemeBanners?.[currentTheme.id] && (
+              <button
+                type="button"
+                onClick={handleResetCustomBanner}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-[#6E5D5D] hover:bg-[#FAF6F0]"
+              >
+                <RotateCcw className="w-3 h-3" /> Reset
+              </button>
+            )}
+          </div>
         </div>
       </section>
 

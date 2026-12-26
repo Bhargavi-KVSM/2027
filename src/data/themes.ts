@@ -17,6 +17,7 @@ export interface AppTheme {
   emoji: string;
   themeColor: string;
   isDark: boolean;
+  bannerImage?: string;
   swatches: [string, string, string, string]; // [bg, card, accent, highlight]
 }
 
@@ -28,6 +29,7 @@ export const APP_THEMES: AppTheme[] = [
     emoji: '🍂',
     themeColor: '#C86D3B',
     isDark: false,
+    bannerImage: './themes/autumn.jpg',
     swatches: ['#FAF6F0', '#F3ECE1', '#C86D3B', '#E6A23C'],
   },
   {
@@ -37,6 +39,7 @@ export const APP_THEMES: AppTheme[] = [
     emoji: '🗽',
     themeColor: '#2B3A4A',
     isDark: false,
+    bannerImage: './themes/new_york.jpg',
     swatches: ['#F6F6F4', '#EAEBE6', '#2B3A4A', '#D9A026'],
   },
   {
@@ -46,6 +49,7 @@ export const APP_THEMES: AppTheme[] = [
     emoji: '🎄',
     themeColor: '#9E3232',
     isDark: false,
+    bannerImage: './themes/christmas.jpg',
     swatches: ['#FAF7F2', '#EFEAE2', '#9E3232', '#2E5A44'],
   },
   {
@@ -55,6 +59,7 @@ export const APP_THEMES: AppTheme[] = [
     emoji: '🌼',
     themeColor: '#B8422B',
     isDark: false,
+    bannerImage: './themes/telugu.jpg',
     swatches: ['#FCF5E8', '#F4E8D1', '#B8422B', '#E09F1F'],
   },
   {
@@ -64,6 +69,7 @@ export const APP_THEMES: AppTheme[] = [
     emoji: '🪄',
     themeColor: '#6E2626',
     isDark: false,
+    bannerImage: './themes/harry_potter.jpg',
     swatches: ['#F4EBDA', '#E9DCC3', '#6E2626', '#C99A2E'],
   },
   {
@@ -73,6 +79,7 @@ export const APP_THEMES: AppTheme[] = [
     emoji: '🚲',
     themeColor: '#16141F',
     isDark: true,
+    bannerImage: './themes/stranger_things.jpg',
     swatches: ['#16141F', '#221F2F', '#E0434B', '#E8A838'],
   },
   {
@@ -82,6 +89,7 @@ export const APP_THEMES: AppTheme[] = [
     emoji: '☁️',
     themeColor: '#C28A82',
     isDark: false,
+    bannerImage: './themes/comfort.jpg',
     swatches: ['#FBF7F5', '#F3EBE8', '#C28A82', '#92AA9B'],
   },
   {
@@ -91,6 +99,7 @@ export const APP_THEMES: AppTheme[] = [
     emoji: '🎃',
     themeColor: '#1B1622',
     isDark: true,
+    bannerImage: './themes/halloween.jpg',
     swatches: ['#1B1622', '#282033', '#E87A2E', '#B58AE0'],
   },
   {
