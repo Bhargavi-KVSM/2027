@@ -52,7 +52,13 @@ function Dear2027App() {
 
   useEffect(() => {
     initializeDatabase()
-      .then(() => setReady(true))
+      .then(() => {
+        setReady(true);
+        // Ask browser/Android to mark IndexedDB as persistent so it is not evicted
+        if (navigator.storage && typeof navigator.storage.persist === 'function') {
+          navigator.storage.persist().catch(() => {});
+        }
+      })
       .catch((err) => {
         console.error('Database init error:', err);
         setInitError(

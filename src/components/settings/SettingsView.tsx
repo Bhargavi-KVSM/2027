@@ -55,6 +55,7 @@ export function SettingsView() {
   }, []);
 
   const [storageEstimate, setStorageEstimate] = useState<{ usage?: number; quota?: number }>({});
+  const [isPersisted, setIsPersisted] = useState<boolean | null>(null);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
 
@@ -69,6 +70,12 @@ export function SettingsView() {
       navigator.storage
         .estimate()
         .then((est) => setStorageEstimate({ usage: est.usage, quota: est.quota }))
+        .catch(() => {});
+    }
+    if (navigator.storage && typeof navigator.storage.persisted === 'function') {
+      navigator.storage
+        .persisted()
+        .then((persisted) => setIsPersisted(persisted))
         .catch(() => {});
     }
 
@@ -367,6 +374,11 @@ export function SettingsView() {
           </button>
         </div>
 
+        <p className="text-[11px] text-[#6E5D5D] bg-[#FBF2E0] px-3 py-2 rounded-xl border border-[#E6A23C]/35 leading-relaxed">
+          <strong>Safety note:</strong> Updates install automatically — never uninstall the app or
+          clear Chrome site data without exporting a JSON backup first.
+        </p>
+
         {settings?.lastBackupAt ? (
           <p className="text-xs text-[#6F8F72] inline-flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -490,6 +502,34 @@ export function SettingsView() {
             Estimated browser storage used: <strong>{formatBytes(storageEstimate.usage)}</strong>
             {storageEstimate.quota ? ` of ${formatBytes(storageEstimate.quota)}` : ''}.
           </p>
+        )}
+        {isPersisted !== null && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className={isPersisted ? 'text-[#6F8F72] font-medium' : 'text-[#B57B1C]'}>
+              {isPersisted
+                ? '✓ Storage protection active (persistent IndexedDB)'
+                : 'Storage protection is not locked yet on this browser.'}
+            </span>
+            {!isPersisted && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!navigator.storage?.persist) return;
+                  const granted = await navigator.storage.persist();
+                  setIsPersisted(granted);
+                  showToast(
+                    granted
+                      ? 'Persistent storage protection enabled!'
+                      : 'Browser kept default storage policy — export backups regularly.',
+                    granted ? 'success' : 'info',
+                  );
+                }}
+                className="px-3 py-1 rounded-lg bg-[#6F8F72] text-[#FAF6F0] font-medium"
+              >
+                Enable Protection
+              </button>
+            )}
+          </div>
         )}
         <p className="text-[11px] text-[#6E5D5D]/80">
           App version: <strong>{APP_VERSION}</strong> • Database: IndexedDB (Dear2027DB)
