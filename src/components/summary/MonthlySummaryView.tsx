@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronLeft, ChevronRight, Save } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, TrendingUp } from 'lucide-react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -12,7 +12,9 @@ import {
 } from 'recharts';
 import { db } from '../../db/database';
 import {
+  addDays,
   formatDuration,
+  formatShortDate,
   getDatesInMonthInRange,
   getMonthKey,
   getSupportedMonths,
@@ -40,10 +42,29 @@ export function MonthlySummaryView({ selectedDate }: { selectedDate: string }) {
   const allJournals = useLiveQuery(() => db.journals.toArray(), []) ?? [];
   const allMoods = useLiveQuery(() => db.moods.toArray(), []) ?? [];
   const allPhotos = useLiveQuery(() => db.photos.toArray(), []) ?? [];
+  const allStudyLogs = useLiveQuery(() => db.studyLogs.toArray(), []) ?? [];
   const reflectionRecord = useLiveQuery(
     () => db.monthlyReflections.get(monthKey),
     [monthKey],
   );
+
+  const weeklyStats = useMemo(() => {
+    const weekStart = addDays(selectedDate, -6);
+    const wTasks = allTasks.filter((t) => t.date >= weekStart && t.date <= selectedDate);
+    const wLogs = allTimeLogs.filter((l) => l.date >= weekStart && l.date <= selectedDate);
+    const wMocks = allStudyLogs
+      .filter((s) => s.date >= weekStart && s.date <= selectedDate && s.mockScore)
+      .sort((a, b) => b.date.localeCompare(a.date));
+    return {
+      weekStart,
+      doneTasks: wTasks.filter((t) => t.completed).length,
+      totalTasks: wTasks.length,
+      sscMins: wLogs.filter((l) => l.categoryId === 'ssc_cgl').reduce((s, l) => s + l.minutes, 0),
+      swMins: wLogs.filter((l) => l.categoryId === 'software').reduce((s, l) => s + l.minutes, 0),
+      healthMins: wLogs.filter((l) => l.categoryId === 'health').reduce((s, l) => s + l.minutes, 0),
+      latestMock: wMocks[0]?.mockScore ?? null,
+    };
+  }, [selectedDate, allTasks, allTimeLogs, allStudyLogs]);
 
   // Reflection form state
   const [wentWell, setWentWell] = useState('');
@@ -182,6 +203,51 @@ export function MonthlySummaryView({ selectedDate }: { selectedDate: string }) {
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
+      </section>
+
+      {/* Weekly Review Snapshot */}
+      <section className="rounded-3xl bg-[#FAF6F0] border border-[#E8DEC8] p-4 sm:p-5 shadow-warm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-[#C86D3B]" />
+            <h2 className="font-serif text-lg font-semibold text-[#3B2F2F]">Weekly Review</h2>
+          </div>
+          <span className="text-[11px] text-[#6E5D5D]">
+            {formatShortDate(weeklyStats.weekStart)} — {formatShortDate(selectedDate)}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div className="p-3 rounded-2xl bg-[#F3ECE1]">
+            <p className="text-[#6E5D5D]">Tasks Done</p>
+            <p className="font-serif text-lg font-semibold text-[#3B2F2F]">
+              {weeklyStats.doneTasks}/{weeklyStats.totalTasks}
+            </p>
+          </div>
+          <div className="p-3 rounded-2xl bg-[#FAECE3]">
+            <p className="text-[#C86D3B]">SSC CGL</p>
+            <p className="font-serif text-lg font-semibold text-[#3B2F2F]">
+              {formatDuration(weeklyStats.sscMins)}
+            </p>
+          </div>
+          <div className="p-3 rounded-2xl bg-[#EAF0F2]">
+            <p className="text-[#4F6D7A]">Software</p>
+            <p className="font-serif text-lg font-semibold text-[#3B2F2F]">
+              {formatDuration(weeklyStats.swMins)}
+            </p>
+          </div>
+          <div className="p-3 rounded-2xl bg-[#EBF2EC]">
+            <p className="text-[#6F8F72]">Health</p>
+            <p className="font-serif text-lg font-semibold text-[#3B2F2F]">
+              {formatDuration(weeklyStats.healthMins)}
+            </p>
+          </div>
+        </div>
+        {weeklyStats.latestMock && (
+          <p className="text-xs text-[#6E5D5D]">
+            Latest mock score this week:{' '}
+            <strong className="text-[#567359]">{weeklyStats.latestMock}</strong>
+          </p>
+        )}
       </section>
 
       {/* Top Stats */}

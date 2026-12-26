@@ -91,6 +91,8 @@ function Dear2027App() {
           selectedDate={selectedDate}
           onChangeDate={setSelectedDate}
           onOpenCalendar={() => setActiveTab('calendar')}
+          onOpenGallery={() => setActiveTab('gallery')}
+          onOpenSummary={() => setActiveTab('summary')}
           onOpenSettings={() => setActiveTab('settings')}
         />
       )}

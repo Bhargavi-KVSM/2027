@@ -24,23 +24,24 @@ import {
   ArrowRightCircle,
   CalendarClock,
   TrendingUp,
-  History,
   ShieldAlert,
   X,
-  Star,
+  Shuffle,
+  ChevronRight as ChevronRightSm,
 } from 'lucide-react';
 import { db } from '../../db/database';
 import type {
   DayTagType,
-  HobbyEntry,
   MoodType,
-  PhotoRecord,
   Task,
   TaskPriority,
   TaskTemplate,
 } from '../../types';
-import { CALENDAR_END_DATE, CALENDAR_START_DATE, DEFAULT_HOBBY_CATEGORIES } from '../../data/seeds';
-import { getQuoteForDate, JOURNAL_PROMPTS } from '../../data/quotes';
+import {
+  CALENDAR_END_DATE,
+  CALENDAR_START_DATE,
+} from '../../data/seeds';
+import { DAILY_QUOTES, getQuoteForDate, JOURNAL_PROMPTS } from '../../data/quotes';
 import {
   addDays,
   formatDuration,
@@ -60,13 +61,13 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { TaskModal } from './TaskModal';
 import { TimeLogModal } from './TimeLogModal';
 import { TemplateManagerModal } from './TemplateManagerModal';
-import { HobbyEntryModal } from './HobbyEntryModal';
-import { PhotoLightbox, type LightboxPhoto } from '../ui/PhotoLightbox';
 
 interface TodayViewProps {
   selectedDate: string;
   onChangeDate: (date: string) => void;
   onOpenCalendar: () => void;
+  onOpenGallery: () => void;
+  onOpenSummary: () => void;
   onOpenSettings: () => void;
 }
 
@@ -87,6 +88,8 @@ export function TodayView({
   selectedDate,
   onChangeDate,
   onOpenCalendar,
+  onOpenGallery,
+  onOpenSummary,
   onOpenSettings,
 }: TodayViewProps) {
   const { showToast } = useToast();
@@ -107,22 +110,12 @@ export function TodayView({
       () => db.hobbyEntries.where('date').equals(selectedDate).toArray(),
       [selectedDate],
     ) ?? [];
-  const dayPhotos =
-    useLiveQuery(() => db.photos.where('date').equals(selectedDate).toArray(), [selectedDate]) ?? [];
   const settings = useLiveQuery(() => db.settings.get('app'), []);
   const allTasks = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const allTimeLogs = useLiveQuery(() => db.timeLogs.toArray(), []) ?? [];
   const allHobbyEntries = useLiveQuery(() => db.hobbyEntries.toArray(), []) ?? [];
-  const allPhotos = useLiveQuery(() => db.photos.toArray(), []) ?? [];
   const allStudyLogs = useLiveQuery(() => db.studyLogs.toArray(), []) ?? [];
   const [backupBannerDismissed, setBackupBannerDismissed] = useState(false);
-  const [showWeeklyReview, setShowWeeklyReview] = useState(
-    () => parseDateKey(selectedDate).getDay() === 0,
-  );
-
-  const hobbyCategories = settings?.customHobbyCategories?.length
-    ? settings.customHobbyCategories
-    : DEFAULT_HOBBY_CATEGORIES;
+  const [quoteOffset, setQuoteOffset] = useState(0);
 
   // UI state
   const [taskFilter, setTaskFilter] = useState<'all' | 'pending' | 'completed'>('all');
@@ -130,11 +123,7 @@ export function TodayView({
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [timeLogTask, setTimeLogTask] = useState<Task | null>(null);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
-  const [hobbyModalOpen, setHobbyModalOpen] = useState(false);
-  const [editingHobby, setEditingHobby] = useState<HobbyEntry | null>(null);
   const [deleteTaskTarget, setDeleteTaskTarget] = useState<Task | null>(null);
-  const [deleteHobbyTarget, setDeleteHobbyTarget] = useState<HobbyEntry | null>(null);
-  const [lightboxState, setLightboxState] = useState<{ photos: LightboxPhoto[]; index: number } | null>(null);
 
   // Auto-saving journal state
   const [journalDraft, setJournalDraft] = useState('');
@@ -194,7 +183,17 @@ export function TodayView({
     };
   }, []);
 
-  const quote = getQuoteForDate(selectedDate);
+  const baseQuote = getQuoteForDate(selectedDate);
+  const quote = useMemo(() => {
+    if (quoteOffset === 0) return baseQuote;
+    const baseIdx = DAILY_QUOTES.findIndex((q) => q.text === baseQuote.text);
+    const nextIdx = (Math.max(0, baseIdx) + quoteOffset) % DAILY_QUOTES.length;
+    return DAILY_QUOTES[nextIdx];
+  }, [baseQuote, quoteOffset]);
+
+  useEffect(() => {
+    setQuoteOffset(0);
+  }, [selectedDate]);
   const currentTag: DayTagType = dayMeta?.tag ?? 'normal';
   const isRestDay = Boolean(dayMeta?.isPlannedRestDay);
   const isTodayReal = selectedDate === toLocalDateKey(new Date());
@@ -229,16 +228,6 @@ export function TodayView({
     () => timeLogs.reduce((acc, l) => acc + l.minutes, 0),
     [timeLogs],
   );
-
-  const photosByHobby = useMemo(() => {
-    const map = new Map<string, PhotoRecord[]>();
-    for (const p of dayPhotos) {
-      const list = map.get(p.hobbyEntryId) ?? [];
-      list.push(p);
-      map.set(p.hobbyEntryId, list);
-    }
-    return map;
-  }, [dayPhotos]);
 
   const filteredTasks = useMemo(() => {
     if (taskFilter === 'pending') return tasks.filter((t) => !t.completed);
@@ -276,48 +265,6 @@ export function TodayView({
       .sort((a, b) => a.diffDays - b.diffDays)
       .slice(0, 3);
   }, [settings?.examMilestones, selectedDate]);
-
-  // Weekly Review (7 days ending on selectedDate)
-  const weeklyStats = useMemo(() => {
-    const weekStart = addDays(selectedDate, -6);
-    const wTasks = allTasks.filter((t) => t.date >= weekStart && t.date <= selectedDate);
-    const wLogs = allTimeLogs.filter((l) => l.date >= weekStart && l.date <= selectedDate);
-    const wMocks = allStudyLogs
-      .filter((s) => s.date >= weekStart && s.date <= selectedDate && s.mockScore)
-      .sort((a, b) => b.date.localeCompare(a.date));
-    const sscMins = wLogs
-      .filter((l) => l.categoryId === 'ssc_cgl')
-      .reduce((s, l) => s + l.minutes, 0);
-    const swMins = wLogs
-      .filter((l) => l.categoryId === 'software')
-      .reduce((s, l) => s + l.minutes, 0);
-    const healthMins = wLogs
-      .filter((l) => l.categoryId === 'health')
-      .reduce((s, l) => s + l.minutes, 0);
-    return {
-      weekStart,
-      doneTasks: wTasks.filter((t) => t.completed).length,
-      totalTasks: wTasks.length,
-      sscMins,
-      swMins,
-      healthMins,
-      latestMock: wMocks[0]?.mockScore ?? null,
-    };
-  }, [selectedDate, allTasks, allTimeLogs, allStudyLogs]);
-
-  // On This Day / Throwback memory from an earlier date
-  const throwbackMemory = useMemo(() => {
-    const earlier = allHobbyEntries
-      .filter((h) => h.date < selectedDate)
-      .sort((a, b) => b.date.localeCompare(a.date));
-    if (earlier.length === 0) return null;
-    const sameMonthDay = earlier.find((h) => h.date.slice(5) === selectedDate.slice(5));
-    const picked =
-      sameMonthDay ??
-      earlier[parseDateKey(selectedDate).getDate() % earlier.length];
-    const photo = allPhotos.find((p) => p.hobbyEntryId === picked.id) ?? null;
-    return { entry: picked, photo, isExactAnniversary: Boolean(sameMonthDay) };
-  }, [allHobbyEntries, allPhotos, selectedDate]);
 
   // Backup reminder check (shows softly if 14+ days since backup & user has meaningful data)
   const showBackupReminder = useMemo(() => {
@@ -538,39 +485,6 @@ export function TodayView({
     });
   };
 
-  const handleSaveHobby = async (
-    entry: HobbyEntry,
-    newPhotos: PhotoRecord[],
-    removedPhotoIds: string[],
-  ) => {
-    await db.transaction('rw', [db.hobbyEntries, db.photos], async () => {
-      await db.hobbyEntries.put(entry);
-      if (newPhotos.length > 0) await db.photos.bulkPut(newPhotos);
-      if (removedPhotoIds.length > 0) await db.photos.bulkDelete(removedPhotoIds);
-    });
-    showToast('Hobby memory saved.');
-  };
-
-  const handleToggleHobbyFavorite = async (entry: HobbyEntry) => {
-    const nextFav = !entry.isFavorite;
-    await db.hobbyEntries.put({
-      ...entry,
-      isFavorite: nextFav,
-      updatedAt: new Date().toISOString(),
-    });
-    showToast(nextFav ? 'Pinned to favourites.' : 'Removed from favourites.', 'info');
-  };
-
-  const handleConfirmDeleteHobby = async () => {
-    if (!deleteHobbyTarget) return;
-    await db.transaction('rw', [db.hobbyEntries, db.photos], async () => {
-      await db.photos.where('hobbyEntryId').equals(deleteHobbyTarget.id).delete();
-      await db.hobbyEntries.delete(deleteHobbyTarget.id);
-    });
-    showToast('Hobby entry deleted.', 'info');
-    setDeleteHobbyTarget(null);
-  };
-
   const cyclePrompt = () => {
     const idx = JOURNAL_PROMPTS.indexOf(journalPrompt);
     const next = JOURNAL_PROMPTS[(idx + 1) % JOURNAL_PROMPTS.length];
@@ -684,13 +598,24 @@ export function TodayView({
       )}
 
       {/* Daily Motivational Quote */}
-      <section className="rounded-3xl bg-[#F3ECE1] border border-[#E8DEC8] px-5 py-4 shadow-warm">
-        <p className="font-serif italic text-[15px] sm:text-base text-[#3B2F2F] leading-relaxed">
-          “{quote.text}”
-        </p>
-        <p className="text-[11px] font-medium text-[#C86D3B] mt-1.5 tracking-wide uppercase">
-          — {quote.author}
-        </p>
+      <section className="rounded-3xl bg-[#F3ECE1] border border-[#E8DEC8] px-5 py-4 shadow-warm flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-serif italic text-[15px] sm:text-base text-[#3B2F2F] leading-relaxed">
+            “{quote.text}”
+          </p>
+          <p className="text-[11px] font-medium text-[#C86D3B] mt-1.5 tracking-wide uppercase">
+            — {quote.author}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setQuoteOffset((prev) => prev + 1)}
+          className="p-2 rounded-xl text-[#6E5D5D] hover:text-[#C86D3B] hover:bg-[#FAF6F0] transition shrink-0"
+          title="Another quote"
+          aria-label="Show another quote"
+        >
+          <Shuffle className="w-4 h-4" />
+        </button>
       </section>
 
       {/* Day Tag & Progress Overview */}
@@ -1179,252 +1104,52 @@ export function TodayView({
         />
       </section>
 
-      {/* Hobby Entries & Photos for Today */}
-      <section className="rounded-3xl bg-[#F3ECE1]/80 border border-[#E8DEC8] p-4 sm:p-5 shadow-warm space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="font-serif text-xl font-semibold text-[#3B2F2F]">
-              Hobbies & Memories
-            </h2>
-            <p className="text-xs text-[#6E5D5D]">
-              Capture small joys and photographs from today.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setEditingHobby(null);
-              setHobbyModalOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-[#E6A23C] text-[#3B2F2F] hover:bg-[#D4922A] transition shadow-warm"
-          >
-            <Camera className="w-3.5 h-3.5" /> Add Memory
-          </button>
-        </div>
-
-        {hobbyEntries.length === 0 ? (
-          <p className="text-xs text-[#6E5D5D] italic py-4 text-center rounded-2xl bg-[#FAF6F0]/70 border border-dashed border-[#E8DEC8]">
-            No memories saved for this day yet.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {hobbyEntries.map((entry) => {
-              const photos = photosByHobby.get(entry.id) ?? [];
-              return (
-                <div
-                  key={entry.id}
-                  className="rounded-2xl bg-[#FAF6F0] border border-[#E8DEC8] overflow-hidden shadow-warm flex flex-col"
-                >
-                  {photos.length > 0 && (
-                    <div className="grid grid-cols-2 gap-0.5 bg-[#E8DEC8]">
-                      {photos.slice(0, 2).map((p, pIdx) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() =>
-                            setLightboxState({
-                              photos: photos.map((ph) => ({
-                                id: ph.id,
-                                dataUrl: ph.dataUrl,
-                                title: entry.title,
-                                category: entry.category,
-                                date: entry.date,
-                              })),
-                              index: pIdx,
-                            })
-                          }
-                          className={`block overflow-hidden cursor-zoom-in ${
-                            photos.length === 1 ? 'col-span-2' : ''
-                          }`}
-                          aria-label={`View photo ${pIdx + 1} of ${entry.title}`}
-                        >
-                          <img
-                            src={p.dataUrl}
-                            alt={entry.title}
-                            className="w-full h-36 object-cover hover:scale-[1.03] transition duration-300"
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <div className="p-3.5 flex-1 flex flex-col">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FBF2E0] text-[#B57B1C] mb-1">
-                          {entry.category} • {entry.status === 'doing' ? 'Doing' : 'Done'}
-                        </span>
-                        <h3 className="font-serif text-base font-semibold text-[#3B2F2F]">
-                          {entry.title}
-                        </h3>
-                      </div>
-                      <div className="flex gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleHobbyFavorite(entry)}
-                          className={`p-1.5 rounded-lg transition ${
-                            entry.isFavorite
-                              ? 'text-[#E6A23C] bg-[#FBF2E0]'
-                              : 'text-[#6E5D5D] hover:bg-[#F3ECE1]'
-                          }`}
-                          aria-label={entry.isFavorite ? 'Remove favourite' : 'Star as favourite'}
-                        >
-                          <Star className={`w-3.5 h-3.5 ${entry.isFavorite ? 'fill-[#E6A23C]' : ''}`} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingHobby(entry);
-                            setHobbyModalOpen(true);
-                          }}
-                          className="p-1.5 rounded-lg text-[#6E5D5D] hover:bg-[#F3ECE1]"
-                          aria-label="Edit hobby entry"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteHobbyTarget(entry)}
-                          className="p-1.5 rounded-lg text-[#6E5D5D] hover:text-[#A64032] hover:bg-[#A64032]/10"
-                          aria-label="Delete hobby entry"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                    {entry.notes && (
-                      <p className="text-xs text-[#6E5D5D] mt-1.5 leading-relaxed line-clamp-3">
-                        {entry.notes}
-                      </p>
-                    )}
-                    {photos.length > 2 && (
-                      <p className="text-[11px] text-[#C86D3B] mt-2 font-medium">
-                        +{photos.length - 2} more photo{photos.length - 2 > 1 ? 's' : ''} in Gallery
-                      </p>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Weekly Review Card */}
-      <section className="rounded-3xl bg-[#FAF6F0] border border-[#E8DEC8] p-4 sm:p-5 shadow-warm space-y-3">
+      {/* Quick Shortcuts to Gallery & Weekly Review */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button
           type="button"
-          onClick={() => setShowWeeklyReview((v) => !v)}
-          className="w-full flex items-center justify-between gap-2 text-left"
+          onClick={onOpenGallery}
+          className="rounded-3xl bg-[#FBF2E0]/75 border border-[#E6A23C]/40 p-4 shadow-warm hover:border-[#E6A23C] transition flex items-center justify-between gap-3 text-left"
         >
-          <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-[#C86D3B]" />
-            <span className="font-serif text-lg font-semibold text-[#3B2F2F]">
-              Weekly Review
-            </span>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#E6A23C] text-[#3B2F2F] flex items-center justify-center shrink-0">
+              <Camera className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-serif text-base font-semibold text-[#3B2F2F]">
+                Hobbies & Memories
+              </p>
+              <p className="text-xs text-[#6E5D5D] truncate">
+                {hobbyEntries.length > 0
+                  ? `${hobbyEntries.length} saved today • Open Gallery`
+                  : 'Add photos & notes in Gallery'}
+              </p>
+            </div>
           </div>
-          <span className="text-xs font-medium text-[#C86D3B]">
-            {showWeeklyReview ? 'Hide' : 'Show'}
-          </span>
+          <ChevronRightSm className="w-4 h-4 text-[#B57B1C] shrink-0" />
         </button>
 
-        {showWeeklyReview && (
-          <div className="space-y-3 pt-1">
-            <p className="text-[11px] text-[#6E5D5D]">
-              Last 7 days ({formatShortDate(weeklyStats.weekStart)} — {formatShortDate(selectedDate)})
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-              <div className="p-3 rounded-2xl bg-[#F3ECE1]">
-                <p className="text-[#6E5D5D]">Tasks Done</p>
-                <p className="font-serif text-lg font-semibold text-[#3B2F2F]">
-                  {weeklyStats.doneTasks}/{weeklyStats.totalTasks}
-                </p>
-              </div>
-              <div className="p-3 rounded-2xl bg-[#FAECE3]">
-                <p className="text-[#C86D3B]">SSC CGL</p>
-                <p className="font-serif text-lg font-semibold text-[#3B2F2F]">
-                  {formatDuration(weeklyStats.sscMins)}
-                </p>
-              </div>
-              <div className="p-3 rounded-2xl bg-[#EAF0F2]">
-                <p className="text-[#4F6D7A]">Software</p>
-                <p className="font-serif text-lg font-semibold text-[#3B2F2F]">
-                  {formatDuration(weeklyStats.swMins)}
-                </p>
-              </div>
-              <div className="p-3 rounded-2xl bg-[#EBF2EC]">
-                <p className="text-[#6F8F72]">Health</p>
-                <p className="font-serif text-lg font-semibold text-[#3B2F2F]">
-                  {formatDuration(weeklyStats.healthMins)}
-                </p>
-              </div>
+        <button
+          type="button"
+          onClick={onOpenSummary}
+          className="rounded-3xl bg-[#F3ECE1] border border-[#E8DEC8] p-4 shadow-warm hover:border-[#C86D3B]/50 transition flex items-center justify-between gap-3 text-left"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#FAECE3] text-[#C86D3B] flex items-center justify-center shrink-0">
+              <TrendingUp className="w-5 h-5" />
             </div>
-            {weeklyStats.latestMock && (
-              <p className="text-xs text-[#6E5D5D]">
-                Latest mock score this week:{' '}
-                <strong className="text-[#567359]">{weeklyStats.latestMock}</strong>
+            <div className="min-w-0">
+              <p className="font-serif text-base font-semibold text-[#3B2F2F]">
+                Weekly Review
               </p>
-            )}
+              <p className="text-xs text-[#6E5D5D] truncate">
+                View 7-day & monthly stats
+              </p>
+            </div>
           </div>
-        )}
+          <ChevronRightSm className="w-4 h-4 text-[#C86D3B] shrink-0" />
+        </button>
       </section>
-
-      {/* Throwback / On This Day Memory */}
-      {throwbackMemory && (
-        <section className="rounded-3xl bg-[#FBF2E0]/70 border border-[#E6A23C]/35 p-4 shadow-warm flex items-center gap-3.5">
-          {throwbackMemory.photo ? (
-            <button
-              type="button"
-              onClick={() =>
-                setLightboxState({
-                  photos: [
-                    {
-                      id: throwbackMemory.photo!.id,
-                      dataUrl: throwbackMemory.photo!.dataUrl,
-                      title: throwbackMemory.entry.title,
-                      category: throwbackMemory.entry.category,
-                      date: throwbackMemory.entry.date,
-                    },
-                  ],
-                  index: 0,
-                })
-              }
-              className="w-16 h-16 rounded-2xl overflow-hidden border border-[#E8DEC8] shrink-0 cursor-zoom-in"
-              aria-label="View throwback photo"
-            >
-              <img
-                src={throwbackMemory.photo.dataUrl}
-                alt={throwbackMemory.entry.title}
-                className="w-full h-full object-cover"
-              />
-            </button>
-          ) : (
-            <div className="w-12 h-12 rounded-2xl bg-[#FAF6F0] text-[#E6A23C] flex items-center justify-center shrink-0">
-              <History className="w-5 h-5" />
-            </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B57B1C]">
-              {throwbackMemory.isExactAnniversary ? 'On This Day' : 'Memory Throwback'} •{' '}
-              {formatShortDate(throwbackMemory.entry.date)}
-            </p>
-            <p className="font-serif text-sm font-semibold text-[#3B2F2F] truncate mt-0.5">
-              {throwbackMemory.entry.title}
-            </p>
-            {throwbackMemory.entry.notes && (
-              <p className="text-xs text-[#6E5D5D] line-clamp-1 mt-0.5">
-                {throwbackMemory.entry.notes}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => onChangeDate(throwbackMemory.entry.date)}
-            className="text-xs font-medium text-[#C86D3B] hover:underline shrink-0"
-          >
-            Visit
-          </button>
-        </section>
-      )}
 
       {/* Modals */}
       <TaskModal
@@ -1455,16 +1180,6 @@ export function TodayView({
         onDeleteTemplate={handleDeleteTemplate}
       />
 
-      <HobbyEntryModal
-        open={hobbyModalOpen}
-        onClose={() => setHobbyModalOpen(false)}
-        date={selectedDate}
-        hobbyCategories={hobbyCategories}
-        editingEntry={editingHobby}
-        existingPhotos={editingHobby ? photosByHobby.get(editingHobby.id) ?? [] : []}
-        onSave={handleSaveHobby}
-      />
-
       <ConfirmDialog
         open={Boolean(deleteTaskTarget)}
         onClose={() => setDeleteTaskTarget(null)}
@@ -1473,25 +1188,6 @@ export function TodayView({
         message={`Remove "${deleteTaskTarget?.title ?? ''}" and any time logs attached to it?`}
         confirmLabel="Delete"
         danger
-      />
-
-      <ConfirmDialog
-        open={Boolean(deleteHobbyTarget)}
-        onClose={() => setDeleteHobbyTarget(null)}
-        onConfirm={handleConfirmDeleteHobby}
-        title="Delete Memory"
-        message={`Delete "${deleteHobbyTarget?.title ?? ''}" and its saved photographs?`}
-        confirmLabel="Delete"
-        danger
-      />
-
-      <PhotoLightbox
-        photos={lightboxState?.photos ?? []}
-        index={lightboxState?.index ?? null}
-        onChangeIndex={(nextIdx) =>
-          setLightboxState((prev) => (prev ? { ...prev, index: nextIdx } : null))
-        }
-        onClose={() => setLightboxState(null)}
       />
     </div>
   );
