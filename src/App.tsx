@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { Feather } from 'lucide-react';
-import { initializeDatabase } from './db/database';
+import { db, initializeDatabase } from './db/database';
+import { applyThemeToDocument } from './data/themes';
 import type { NavTab } from './types';
 import { clampDateToRange, getInitialSelectedDate, toLocalDateKey } from './utils/dateUtils';
 import { ToastProvider } from './components/ui/Toast';
@@ -19,6 +21,12 @@ function Dear2027App() {
   const [activeTab, setActiveTab] = useState<NavTab>('today');
   const [selectedDate, setSelectedDate] = useState<string>(() => getInitialSelectedDate());
   const lastRealTodayRef = useRef<string>(toLocalDateKey(new Date()));
+  const settings = useLiveQuery(() => db.settings.get('app'), [], undefined);
+
+  // Keep document theme synced with persisted IndexedDB setting
+  useEffect(() => {
+    applyThemeToDocument(settings?.themeId);
+  }, [settings?.themeId]);
 
   // Automatically advance to the new date after 12:00 AM if the user was viewing today
   useEffect(() => {

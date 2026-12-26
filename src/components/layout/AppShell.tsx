@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Sun,
   CalendarDays,
@@ -8,6 +9,8 @@ import {
   Settings,
   Feather,
 } from 'lucide-react';
+import { db } from '../../db/database';
+import { getThemeById } from '../../data/themes';
 import type { NavTab } from '../../types';
 import { ActiveTimerBar } from './ActiveTimerBar';
 
@@ -32,6 +35,9 @@ const NAV_ITEMS: Array<{
 ];
 
 export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
+  const settings = useLiveQuery(() => db.settings.get('app'), []);
+  const activeTheme = getThemeById(settings?.themeId);
+
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-[#FAF6F0] text-[#3B2F2F]">
       {/* Desktop Sidebar */}
@@ -78,10 +84,10 @@ export function AppShell({ activeTab, onSelectTab, children }: AppShellProps) {
 
         <div className="mt-6 p-4 rounded-2xl bg-[#FAF6F0] border border-[#E8DEC8]">
           <p className="font-serif italic text-xs text-[#6E5D5D] leading-relaxed">
-            “Plan a little. Grow a little. Live a lot.”
+            “{activeTheme.tagline}”
           </p>
           <p className="text-[10px] text-[#6E5D5D]/80 mt-2">
-            Dec 25, 2026 — Dec 31, 2027
+            {activeTheme.emoji} {activeTheme.name} • Dec 25, 2026 — Dec 31, 2027
           </p>
         </div>
       </aside>

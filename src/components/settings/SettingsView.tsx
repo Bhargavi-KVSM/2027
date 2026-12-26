@@ -9,9 +9,11 @@ import {
   CheckCircle2,
   AlertTriangle,
   HardDrive,
+  Palette,
 } from 'lucide-react';
 import { db, resetDatabaseWithDefaults } from '../../db/database';
 import { APP_VERSION } from '../../data/seeds';
+import { APP_THEMES, applyThemeToDocument, getThemeById } from '../../data/themes';
 import {
   exportFullBackup,
   restoreFromBackup,
@@ -155,6 +157,21 @@ export function SettingsView() {
     showToast('All data cleared. Default templates & vision restored.', 'info');
   };
 
+  const currentTheme = getThemeById(settings?.themeId);
+
+  const handleSelectTheme = async (themeId: string) => {
+    const chosen = applyThemeToDocument(themeId);
+    const existing = await db.settings.get('app');
+    if (existing) {
+      await db.settings.put({
+        ...existing,
+        themeId: chosen.id,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    showToast(`${chosen.emoji} Switched to ${chosen.name} theme`);
+  };
+
   return (
     <div className="space-y-5 animate-fade-in-up">
       <section>
@@ -164,6 +181,62 @@ export function SettingsView() {
         <p className="text-xs sm:text-sm text-[#6E5D5D] mt-1">
           Everything in Dear 2027 lives privately on your device inside IndexedDB.
         </p>
+      </section>
+
+      {/* App Theme Picker */}
+      <section className="rounded-3xl bg-[#F3ECE1] border border-[#E8DEC8] p-5 shadow-warm space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-2xl bg-[#FAECE3] text-[#C86D3B] flex items-center justify-center shrink-0">
+              <Palette className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-serif text-xl font-semibold text-[#3B2F2F]">App Theme</h2>
+              <p className="text-xs text-[#6E5D5D]">
+                {currentTheme.emoji} {currentTheme.name} — {currentTheme.tagline}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          {APP_THEMES.map((theme) => {
+            const active = currentTheme.id === theme.id;
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                onClick={() => handleSelectTheme(theme.id)}
+                className={`p-3 rounded-2xl border text-left transition-all flex flex-col gap-2 ${
+                  active
+                    ? 'border-[#C86D3B] bg-[#FAF6F0] ring-2 ring-[#C86D3B]/35 shadow-warm'
+                    : 'border-[#E8DEC8] bg-[#FAF6F0]/70 hover:bg-[#FAF6F0]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-sm font-semibold text-[#3B2F2F] truncate">
+                    {theme.emoji} {theme.name}
+                  </span>
+                  {active && (
+                    <span className="w-2 h-2 rounded-full bg-[#C86D3B] shrink-0" />
+                  )}
+                </div>
+                <div className="flex items-center gap-1">
+                  {theme.swatches.map((hex, i) => (
+                    <span
+                      key={i}
+                      className="w-5 h-5 rounded-full border border-black/10"
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+                <span className="text-[10px] text-[#6E5D5D] line-clamp-1">
+                  {theme.tagline}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {/* Data Backup & Restore */}

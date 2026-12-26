@@ -188,6 +188,7 @@ export interface AppSettings {
   customHobbyCategories: string[];
   activeTimer: ActiveTimerState | null;
   examMilestones?: ExamMilestone[];
+  themeId?: string;
   lastBackupAt?: string;
   updatedAt: string;
 }

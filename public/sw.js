@@ -1,5 +1,5 @@
 /* Dear 2027 Offline Service Worker */
-const CACHE_NAME = 'dear-2027-shell-v5';
+const CACHE_NAME = 'dear-2027-shell-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
