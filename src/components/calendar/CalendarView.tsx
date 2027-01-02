@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronLeft, ChevronRight, Flame, Award, ShieldCheck, Info } from 'lucide-react';
 import { db } from '../../db/database';
 import {
+  formatDuration,
   getAllDatesInRange,
   getMonthKey,
   getSupportedMonths,
@@ -27,6 +28,7 @@ export function CalendarView({ selectedDate, onSelectDate }: CalendarViewProps) 
     return idx >= 0 ? idx : 0;
   });
   const [showRules, setShowRules] = useState(false);
+  const [heatmapFilter, setHeatmapFilter] = useState<'overall' | 'ssc_cgl' | 'software' | 'health_hygiene'>('overall');
 
   const tasks = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
   const timeLogs = useLiveQuery(() => db.timeLogs.toArray(), []) ?? [];
@@ -82,16 +84,89 @@ export function CalendarView({ selectedDate, onSelectDate }: CalendarViewProps) 
     return weeks;
   }, []);
 
+  // Per-date category minutes & completed count (explicit logs + completed task plannedMinutes)
+  const categoryDayMetrics = useMemo(() => {
+    const loggedTaskIds = new Set(timeLogs.map((l) => l.taskId));
+    const map = new Map<string, { minutes: number; completed: number }>();
+
+    const add = (date: string, catGroup: 'ssc_cgl' | 'software' | 'health_hygiene', mins: number, doneInc: number) => {
+      const key = `${catGroup}:${date}`;
+      const cur = map.get(key) ?? { minutes: 0, completed: 0 };
+      cur.minutes += mins;
+      cur.completed += doneInc;
+      map.set(key, cur);
+    };
+
+    const toGroup = (catId: string): 'ssc_cgl' | 'software' | 'health_hygiene' | null => {
+      if (catId === 'ssc_cgl') return 'ssc_cgl';
+      if (catId === 'software') return 'software';
+      if (catId === 'health' || catId === 'hygiene') return 'health_hygiene';
+      return null;
+    };
+
+    for (const l of timeLogs) {
+      const g = toGroup(l.categoryId);
+      if (g) add(l.date, g, l.minutes, 0);
+    }
+
+    for (const t of tasks) {
+      if (!t.completed) continue;
+      const g = toGroup(t.categoryId);
+      if (!g) continue;
+      const fallbackMins = !loggedTaskIds.has(t.id) && t.plannedMinutes > 0 ? t.plannedMinutes : 0;
+      add(t.date, g, fallbackMins, 1);
+    }
+
+    return map;
+  }, [tasks, timeLogs]);
+
+  const filteredHeatmapSummary = useMemo(() => {
+    if (heatmapFilter === 'overall') return null;
+    let activeDays = 0;
+    let totalMinutes = 0;
+    for (const [k, v] of categoryDayMetrics.entries()) {
+      if (k.startsWith(`${heatmapFilter}:`) && (v.completed > 0 || v.minutes > 0)) {
+        activeDays++;
+        totalMinutes += v.minutes;
+      }
+    }
+    return { activeDays, totalMinutes: Math.round(totalMinutes) };
+  }, [heatmapFilter, categoryDayMetrics]);
+
   const getHeatmapColor = (date: string) => {
     const info = consistency.dayStatuses.get(date);
     if (!info) return '#F3ECE1';
     if (info.status === 'excluded_special') return '#E6A23C';
-    if (info.status === 'excluded_rest') return '#DCE7DD';
-    if (info.level === 4) return '#567359';
-    if (info.level === 3) return '#6F8F72';
-    if (info.level === 2) return '#C86D3B';
-    if (info.level === 1) return '#EBC28B';
-    return '#F3ECE1';
+
+    if (heatmapFilter === 'overall') {
+      if (info.status === 'excluded_rest') return '#DCE7DD';
+      if (info.level === 4) return '#567359';
+      if (info.level === 3) return '#6F8F72';
+      if (info.level === 2) return '#C86D3B';
+      if (info.level === 1) return '#EBC28B';
+      return '#F3ECE1';
+    }
+
+    const m = categoryDayMetrics.get(`${heatmapFilter}:${date}`);
+    if (!m || (m.completed === 0 && m.minutes === 0)) return '#F3ECE1';
+
+    if (heatmapFilter === 'ssc_cgl') {
+      if (m.minutes >= 180) return '#567359';
+      if (m.minutes >= 120) return '#6F8F72';
+      if (m.minutes >= 45) return '#C86D3B';
+      return '#EBC28B';
+    }
+    if (heatmapFilter === 'software') {
+      if (m.minutes >= 60) return '#2F5266';
+      if (m.minutes >= 45) return '#4F6D7A';
+      if (m.minutes >= 25) return '#7B9AA8';
+      return '#B7CAD2';
+    }
+    // health_hygiene
+    if (m.completed >= 4 || m.minutes >= 60) return '#567359';
+    if (m.completed >= 3 || m.minutes >= 30) return '#6F8F72';
+    if (m.completed >= 2) return '#9CB89E';
+    return '#C8DAC9';
   };
 
   return (
@@ -315,12 +390,47 @@ export function CalendarView({ selectedDate, onSelectDate }: CalendarViewProps) 
 
       {/* Yearly Consistency Heatmap */}
       <section className="w-full min-w-0 rounded-3xl bg-[#FAF6F0] border border-[#E8DEC8] p-4 sm:p-5 shadow-warm space-y-3 overflow-hidden">
-        <div className="flex items-center justify-between gap-2">
+        <div className="space-y-2.5">
           <div>
             <h2 className="font-serif text-lg font-semibold text-[#3B2F2F]">
               Yearly Consistency Heatmap
             </h2>
-            <p className="text-xs text-[#6E5D5D]">Dec 25, 2026 to Dec 31, 2027 (372 days)</p>
+            <p className="text-xs text-[#6E5D5D]">
+              Dec 25, 2026 to Dec 31, 2027 (372 days)
+              {filteredHeatmapSummary
+                ? ` • ${filteredHeatmapSummary.activeDays} active day${
+                    filteredHeatmapSummary.activeDays === 1 ? '' : 's'
+                  } • ${formatDuration(filteredHeatmapSummary.totalMinutes)} total`
+                : ''}
+            </p>
+          </div>
+
+          {/* Multi-View Category Filter Pills */}
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ['overall', 'Overall'],
+                ['ssc_cgl', 'SSC CGL'],
+                ['software', 'Software'],
+                ['health_hygiene', 'Health & Hygiene'],
+              ] as const
+            ).map(([key, label]) => {
+              const active = heatmapFilter === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setHeatmapFilter(key)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+                    active
+                      ? 'bg-[#3B2F2F] text-[#FAF6F0] border-[#3B2F2F] shadow-warm'
+                      : 'bg-[#F3ECE1] text-[#6E5D5D] border-[#E8DEC8] hover:text-[#3B2F2F]'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -333,6 +443,18 @@ export function CalendarView({ selectedDate, onSelectDate }: CalendarViewProps) 
                     return <div key={`pad-${wIdx}-${dIdx}`} className="w-3 h-3" />;
                   }
                   const info = consistency.dayStatuses.get(dateKey);
+                  const catMetric =
+                    heatmapFilter === 'overall'
+                      ? null
+                      : categoryDayMetrics.get(`${heatmapFilter}:${dateKey}`);
+                  const tooltipText =
+                    heatmapFilter === 'overall'
+                      ? `${dateKey}: ${info?.completedTasks ?? 0}/${info?.totalTasks ?? 0} tasks, ${
+                          info?.loggedMinutes ?? 0
+                        }m (${info ? DAY_TAG_LABELS[info.tag] : 'Normal'})`
+                      : `${dateKey}: ${catMetric?.completed ?? 0} done, ${Math.round(
+                          catMetric?.minutes ?? 0,
+                        )}m (${info ? DAY_TAG_LABELS[info.tag] : 'Normal'})`;
                   return (
                     <button
                       key={dateKey}
@@ -342,9 +464,7 @@ export function CalendarView({ selectedDate, onSelectDate }: CalendarViewProps) 
                         dateKey === selectedDate ? 'ring-2 ring-[#3B2F2F] ring-offset-1' : ''
                       }`}
                       style={{ backgroundColor: getHeatmapColor(dateKey) }}
-                      title={`${dateKey}: ${info?.completedTasks ?? 0}/${info?.totalTasks ?? 0} tasks, ${
-                        info?.loggedMinutes ?? 0
-                      }m (${info ? DAY_TAG_LABELS[info.tag] : 'Normal'})`}
+                      title={tooltipText}
                       aria-label={`Open ${dateKey}`}
                     />
                   );
