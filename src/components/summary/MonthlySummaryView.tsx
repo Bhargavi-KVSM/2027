@@ -55,13 +55,26 @@ export function MonthlySummaryView({ selectedDate }: { selectedDate: string }) {
     const wMocks = allStudyLogs
       .filter((s) => s.date >= weekStart && s.date <= selectedDate && s.mockScore)
       .sort((a, b) => b.date.localeCompare(a.date));
+
+    const loggedTaskIds = new Set(wLogs.map((l) => l.taskId));
+    const catMinutes = new Map<string, number>();
+    for (const l of wLogs) {
+      catMinutes.set(l.categoryId, (catMinutes.get(l.categoryId) ?? 0) + l.minutes);
+    }
+    // Count plannedMinutes for completed tasks that don't have explicit timer/manual logs
+    for (const t of wTasks) {
+      if (t.completed && !loggedTaskIds.has(t.id) && t.plannedMinutes > 0) {
+        catMinutes.set(t.categoryId, (catMinutes.get(t.categoryId) ?? 0) + t.plannedMinutes);
+      }
+    }
+
     return {
       weekStart,
       doneTasks: wTasks.filter((t) => t.completed).length,
       totalTasks: wTasks.length,
-      sscMins: wLogs.filter((l) => l.categoryId === 'ssc_cgl').reduce((s, l) => s + l.minutes, 0),
-      swMins: wLogs.filter((l) => l.categoryId === 'software').reduce((s, l) => s + l.minutes, 0),
-      healthMins: wLogs.filter((l) => l.categoryId === 'health').reduce((s, l) => s + l.minutes, 0),
+      sscMins: Math.round(catMinutes.get('ssc_cgl') ?? 0),
+      swMins: Math.round(catMinutes.get('software') ?? 0),
+      healthMins: Math.round(catMinutes.get('health') ?? 0),
       latestMock: wMocks[0]?.mockScore ?? null,
     };
   }, [selectedDate, allTasks, allTimeLogs, allStudyLogs]);
@@ -119,8 +132,15 @@ export function MonthlySummaryView({ selectedDate }: { selectedDate: string }) {
 
   const categoryTimeData = useMemo(() => {
     const minsMap = new Map<string, number>();
+    const loggedTaskIds = new Set(monthTimeLogs.map((l) => l.taskId));
     for (const l of monthTimeLogs) {
       minsMap.set(l.categoryId, (minsMap.get(l.categoryId) ?? 0) + l.minutes);
+    }
+    // Count plannedMinutes for completed tasks that don't have explicit timer/manual logs
+    for (const t of monthTasks) {
+      if (t.completed && !loggedTaskIds.has(t.id) && t.plannedMinutes > 0) {
+        minsMap.set(t.categoryId, (minsMap.get(t.categoryId) ?? 0) + t.plannedMinutes);
+      }
     }
     return categories.map((c) => ({
       id: c.id,
@@ -128,7 +148,7 @@ export function MonthlySummaryView({ selectedDate }: { selectedDate: string }) {
       minutes: Math.round(minsMap.get(c.id) ?? 0),
       color: c.color,
     }));
-  }, [categories, monthTimeLogs]);
+  }, [categories, monthTimeLogs, monthTasks]);
 
   const moodChartData = useMemo(() => {
     const counts = { energized: 0, calm: 0, tired: 0, low: 0 };
@@ -294,7 +314,12 @@ export function MonthlySummaryView({ selectedDate }: { selectedDate: string }) {
 
       {/* Time by Category */}
       <section className="rounded-3xl bg-[#FAF6F0] border border-[#E8DEC8] p-4 sm:p-5 shadow-warm space-y-3">
-        <h2 className="font-serif text-lg font-semibold text-[#3B2F2F]">Time by Category</h2>
+        <div>
+          <h2 className="font-serif text-lg font-semibold text-[#3B2F2F]">Time by Category</h2>
+          <p className="text-[11px] text-[#6E5D5D]">
+            Includes logged timer/manual sessions + completed task durations.
+          </p>
+        </div>
         <div className="space-y-2.5">
           {categoryTimeData.map((row) => {
             const pct = totalMonthMinutes > 0 ? Math.round((row.minutes / totalMonthMinutes) * 100) : 0;
